@@ -6,7 +6,7 @@ import hasExamAccess from '../middleware/hasExamAccess.js'
 
 const router = Router()
 const BUCKET = 'ListeningMedia'
-const EXAMS  = ['TEF', 'TCF']
+const EXAMS = ['TEF', 'TCF', 'A1', 'A2', 'B1', 'B2']
 
 // Formats every browser can play. iPhone .mov files must be converted to .mp4 first.
 const MEDIA_TYPES = {

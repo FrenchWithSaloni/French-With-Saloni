@@ -3,7 +3,8 @@ import supabase from '../lib/supabase.js'
 // Only staff, or students with an active enrollment in that exam's course
 const hasExamAccess = async (req, res, next) => {
   const course = String(req.params.examType || '').toLowerCase()
-  if (!['tef', 'tcf'].includes(course)) return res.status(404).json({ error: 'Not found' })
+  const PRACTICE_COURSES = ['tef', 'tcf', 'a1', 'a2', 'b1', 'b2']
+  if (!PRACTICE_COURSES.includes(course)) return res.status(404).json({ error: 'Not found' })
 
   const { data: me } = await supabase
     .from('students').select('role').eq('id', req.user.sub).single()

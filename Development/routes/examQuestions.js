@@ -134,6 +134,7 @@ router.get('/teaser', async (req, res) => {
     .from('exam_questions')
     .select('id, exam_type, section, sub_section, question_text')
     .eq('is_active', true)
+    .in('exam_type', ['TEF', 'TCF'])
     .limit(3)
     .order('created_at', { ascending: false })
 

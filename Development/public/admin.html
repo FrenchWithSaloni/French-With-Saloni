@@ -1389,6 +1389,10 @@
         <option value="">All Exams</option>
         <option value="TEF">TEF</option>
         <option value="TCF">TCF</option>
+        <option value="A1">A1 — Complete Beginner</option>
+<option value="A2">A2 — Elementary</option>
+<option value="B1">B1 — Intermediate</option>
+<option value="B2">B2 — Upper Intermediate</option>
       </select>
       <select id="examq-filter-section" onchange="loadExamQuestions()"
         style="padding:.6rem;border:1.5px solid rgba(19,85,160,.15);border-radius:6px;font-family:'Nunito',sans-serif;font-size:.85rem;">
@@ -1472,6 +1476,10 @@
             style="width:100%;padding:.6rem;border:1.5px solid rgba(19,85,160,.15);border-radius:6px;font-family:'Nunito',sans-serif;font-size:.85rem;">
             <option value="TEF">TEF</option>
             <option value="TCF">TCF</option>
+            <option value="A1">A1 — Complete Beginner</option>
+<option value="A2">A2 — Elementary</option>
+<option value="B1">B1 — Intermediate</option>
+<option value="B2">B2 — Upper Intermediate</option>
           </select>
         </div>
         <div>
@@ -1578,6 +1586,10 @@
         <option value="">All Exams</option>
         <option value="TEF">TEF</option>
         <option value="TCF">TCF</option>
+        <option value="A1">A1 — Complete Beginner</option>
+<option value="A2">A2 — Elementary</option>
+<option value="B1">B1 — Intermediate</option>
+<option value="B2">B2 — Upper Intermediate</option>
       </select>
       <div class="table-count" id="reading-count"></div>
     </div>
@@ -1595,6 +1607,10 @@
             style="width:100%;padding:.6rem;border:1.5px solid rgba(19,85,160,.15);border-radius:6px;font-family:'Nunito',sans-serif;font-size:.85rem;">
             <option value="TEF">TEF</option>
             <option value="TCF">TCF</option>
+            <option value="A1">A1 — Complete Beginner</option>
+<option value="A2">A2 — Elementary</option>
+<option value="B1">B1 — Intermediate</option>
+<option value="B2">B2 — Upper Intermediate</option>
           </select>
         </div>
         <div>
@@ -4117,13 +4133,11 @@ function switchExamQTab(tab) {
   })
 }
 function updateSubSections() {
-  const section   = document.getElementById('examq-section').value
   const examType  = document.getElementById('examq-type').value
   const subSelect = document.getElementById('examq-subsection')
 
-  // TEF Writing: 2 parts, TCF Writing: 3 parts
-  // TEF Speaking: 2 parts, TCF Speaking: 3 parts
-  const count = (examType === 'TCF') ? 3 : 2
+  // TEF: 2 parts, TCF: 3 parts, levels A1-B2: up to 5 parts
+  const count = examType === 'TCF' ? 3 : examType === 'TEF' ? 2 : 5
 
   subSelect.innerHTML = Array.from({ length: count }, (_, i) =>
     `<option value="Part-${i + 1}">Part ${i + 1}</option>`

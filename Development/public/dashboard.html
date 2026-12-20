@@ -1138,7 +1138,7 @@ function renderEnrollmentShell(enrollment) {
   const user      = getUser()
   const firstName = user?.full_name?.split(' ')[0] || 'Student'
 
-  const isExamCourse = ['tef', 'tcf'].includes(enrollment.course)
+  const isExamCourse = !!examTrack(enrollment.course)
 const examqTab = document.getElementById('sec-tab-examq')
 if (examqTab) examqTab.style.display = isExamCourse ? '' : 'none'
 
@@ -2721,6 +2721,8 @@ function toggleAttempts(quizId) {
 
 
 let currentExamQSection = 'writing'
+const EXAM_TRACKS = ['tef', 'tcf', 'a1', 'a2', 'b1', 'b2']
+const examTrack   = (course) => EXAM_TRACKS.includes(course) ? course.toUpperCase() : null
 let currentExamQPart    = 'Part-1'
 let cachedExamQuestions = {} // cache by section
 
@@ -2728,15 +2730,12 @@ async function loadExamQuestionsForStudent() {
   const enrollment = allEnrollments[activeEnrollmentIdx]
   if (!enrollment) return
 
-  const course   = enrollment?.course || ''
-  const examType = course === 'tcf' ? 'TCF' : 'TEF'
-
-  if (!['tef', 'tcf'].includes(course)) {
+  if (!examTrack(enrollment.course)) {
     document.getElementById('examq-student-content').innerHTML = `
       <div class="no-lectures">
         <div class="no-lectures-icon">📝</div>
         <div class="no-lectures-title">Not available for this course</div>
-        <div class="no-lectures-sub">Exam questions are only available for TEF and TCF courses.</div>
+        <div class="no-lectures-sub">Exam practice is available for TEF, TCF and the A1 to B2 courses.</div>
       </div>`
     document.getElementById('examq-part-tabs').innerHTML = ''
     return
@@ -2745,7 +2744,7 @@ async function loadExamQuestionsForStudent() {
   cachedExamQuestions = {}
   currentExamQSection = 'writing'
   currentExamQPart    = 'Part-1'
-  await switchExamQSection('writing', examType)
+  await switchExamQSection('writing')
 }
 
 async function switchExamQSection(section) {
