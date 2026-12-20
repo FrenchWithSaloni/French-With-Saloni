@@ -937,7 +937,7 @@ fbq('track', 'PageView');
         style="width:100%;padding:1rem 1.2rem;border:2px solid rgba(19,85,160,.15);border-radius:14px;font-family:'Nunito',sans-serif;font-size:.95rem;outline:none;background:#fff;box-shadow:0 2px 8px rgba(10,35,66,.05);"
         onfocus="this.style.borderColor='var(--blue)'"
         onblur="this.style.borderColor='rgba(19,85,160,.15)'"
-        onkeydown="if(event.key==='Enter'){event.preventDefault();submitCurrentAnswer()}"/>
+        onkeydown="if(event.key==='Enter'){event.preventDefault();submitCurrentAnswer()}"/> 
       <button onclick="submitCurrentAnswer()"
         style="margin-top:.8rem;width:100%;background:var(--blue);color:#fff;border:none;padding:1rem;border-radius:14px;font-size:.92rem;font-weight:700;font-family:'Nunito',sans-serif;cursor:pointer;">
         Submit Answer ›
@@ -973,7 +973,7 @@ fbq('track', 'PageView');
 
     <script>
     
-      // ── SAFE HTML ESCAPING ──────────────────────────────
+      // SAFE HTML ESCAPING ──────────────────────────────
       // Use for any user/admin-supplied text or URL going into
       // innerHTML or an inline HTML attribute (onclick, href, etc).
       function escapeHtml(str) {
@@ -1133,6 +1133,10 @@ showSelectionScreen();
 function renderEnrollmentShell(enrollment) {
   const user      = getUser()
   const firstName = user?.full_name?.split(' ')[0] || 'Student'
+
+  const isExamCourse = ['tef', 'tcf'].includes(enrollment.course)
+const examqTab = document.getElementById('sec-tab-examq')
+if (examqTab) examqTab.style.display = isExamCourse ? '' : 'none'
 
   document.getElementById('welcome-title').textContent = `Bonjour, ${firstName}! 👋`
   document.getElementById('welcome-sub').textContent   = `You're enrolled in ${formatCourse(enrollment.course)}`
@@ -2741,6 +2745,10 @@ async function loadExamQuestionsForStudent() {
 }
 
 async function switchExamQSection(section) {
+  const enrollment = allEnrollments[activeEnrollmentIdx]
+const course     = enrollment?.course || ''
+if (!['tef', 'tcf'].includes(course)) return   // never fetch exam content for other courses
+const examType = course === 'tcf' ? 'TCF' : 'TEF'
   currentExamQSection = section
   currentExamQPart    = 'Part-1'
 
@@ -2752,9 +2760,6 @@ async function switchExamQSection(section) {
     }
   })
 
-  const enrollment = allEnrollments[activeEnrollmentIdx]
-  const course     = enrollment?.course || ''
-  const examType   = course === 'tcf' ? 'TCF' : 'TEF'
 
   // Reading exercises have their own layout, so there are no Part tabs
   if (section === 'reading') {

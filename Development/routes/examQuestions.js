@@ -3,6 +3,8 @@ import supabase from '../lib/supabase.js'
 import verifyJWT from '../middleware/verifyJWT.js'
 import isAdmin from '../middleware/isAdmin.js'
 import multer from 'multer'
+import hasExamAccess from '../middleware/hasExamAccess.js'
+
 
 const router = Router()
 const upload = multer({ storage: multer.memoryStorage() })
@@ -142,7 +144,7 @@ router.get('/teaser', async (req, res) => {
 // ── STUDENT ROUTES ────────────────────────────────────
 
 // GET full questions for enrolled TEF/TCF students
-router.get('/:examType', verifyJWT, async (req, res) => {
+router.get('/:examType', verifyJWT, hasExamAccess, async (req, res) => {
   const { examType } = req.params
   const { section }  = req.query
 

@@ -3,6 +3,8 @@ import supabase from '../lib/supabase.js'
 import verifyJWT from '../middleware/verifyJWT.js'
 import isAdmin from '../middleware/isAdmin.js'
 import multer from 'multer'
+import hasExamAccess from '../middleware/hasExamAccess.js'
+
 
 const router = Router()
 const upload = multer({ storage: multer.memoryStorage() })
@@ -140,8 +142,8 @@ router.delete('/admin/questions/:questionId', verifyJWT, isAdmin, async (req, re
 // ── STUDENT ROUTES ────────────────────────────────
 
 // GET exercises for exam type (no correct answers)
-router.get('/:examType', verifyJWT, async (req, res) => {
-  const { examType } = req.params
+router.get('/:examType', verifyJWT, hasExamAccess, async (req, res) => {
+    const { examType } = req.params
 
   const { data, error } = await supabase
     .from('reading_exercises')
