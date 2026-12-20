@@ -802,6 +802,10 @@ fbq('track', 'PageView');
   style="padding:.5rem 1.2rem;border-radius:20px;font-size:.85rem;font-weight:700;font-family:'Nunito',sans-serif;cursor:pointer;border:none;background:var(--pale);color:var(--blue);transition:all .25s;">
   📖 Reading
 </button>
+<button onclick="switchExamQSection('listening')" id="examq-sec-listening"
+  style="padding:.5rem 1.2rem;border-radius:20px;font-size:.85rem;font-weight:700;font-family:'Nunito',sans-serif;cursor:pointer;border:none;background:var(--pale);color:var(--blue);transition:all .25s;">
+  🎧 Listening
+</button>
 </div>
 
 <!-- Part sub-tabs (shown after section is selected) -->
@@ -2752,7 +2756,7 @@ const examType = course === 'tcf' ? 'TCF' : 'TEF'
   currentExamQSection = section
   currentExamQPart    = 'Part-1'
 
-  ;['writing','speaking','reading'].forEach(s => {
+  ;['writing','speaking','reading','listening'].forEach(s => {
     const btn = document.getElementById(`examq-sec-${s}`)
     if (btn) {
       btn.style.background = s === section ? 'var(--blue)' : 'var(--pale)'
@@ -2767,6 +2771,12 @@ const examType = course === 'tcf' ? 'TCF' : 'TEF'
     await renderReadingInExamQ(examType)
     return
   }
+
+  if (section === 'listening') {
+  document.getElementById('examq-part-tabs').innerHTML = ''
+  await renderListeningInExamQ(examType)
+  return
+}
 
   // Fetch if not cached
   if (!cachedExamQuestions[section]) {
@@ -2827,6 +2837,219 @@ async function renderReadingInExamQ(examType) {
 
   content.innerHTML = ''
   content.appendChild(holder)
+}
+
+// ── LISTENING (student) ──────────────────────────────
+let listeningCache = { examType: null, fetchedAt: 0, exercises: [] }
+const LISTENING_CACHE_MS = 90 * 60 * 1000   // media links last 2 hours, so refresh well before that
+
+async function getListeningExercises(examType) {
+  const fresh = listeningCache.examType === examType &&
+                Date.now() - listeningCache.fetchedAt < LISTENING_CACHE_MS
+  if (fresh) return listeningCache.exercises
+
+  const res  = await fetch(`${API}/listening/${examType}`, {
+    headers: { Authorization: `Bearer ${getToken()}` }
+  })
+  const data = await res.json()
+  if (!res.ok) throw new Error(data.error || 'Failed to load')
+
+  listeningCache = { examType, fetchedAt: Date.now(), exercises: data.exercises || [] }
+  return listeningCache.exercises
+}
+
+async function renderListeningInExamQ(examType) {
+  const content = document.getElementById('examq-student-content')
+  content.innerHTML = `<div style="color:var(--muted);font-size:.85rem;padding:1rem;">Loading listening exercises...</div>`
+
+  let exercises
+  try {
+    exercises = await getListeningExercises(examType)
+  } catch (err) {
+    console.error('Listening load error:', err)
+    if (currentExamQSection !== 'listening') return
+    content.innerHTML = `
+      <div class="no-lectures">
+        <div class="no-lectures-icon">🎧</div>
+        <div class="no-lectures-title">Couldn't load listening exercises</div>
+        <div class="no-lectures-sub">Please refresh the page and try again.</div>
+      </div>`
+    return
+  }
+
+  if (currentExamQSection !== 'listening') return   // student switched tabs while it loaded
+
+  if (exercises.length === 0) {
+    content.innerHTML = `
+      <div class="no-lectures">
+        <div class="no-lectures-icon">🎧</div>
+        <div class="no-lectures-title">No listening exercises yet</div>
+        <div class="no-lectures-sub">Saloni will add listening exercises here soon.</div>
+      </div>`
+    return
+  }
+
+  content.innerHTML = exercises.map(e => `
+    <div style="background:#fff;border-radius:14px;border:1px solid rgba(19,85,160,.08);margin-bottom:1rem;padding:1.5rem;box-shadow:0 2px 8px rgba(10,35,66,.05);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <div style="font-weight:700;color:var(--navy);margin-bottom:.3rem;">${escapeHtml(e.title)}</div>
+        <div style="font-size:.78rem;color:var(--muted);">
+          ${e.media_type === 'video' ? '🎬 Video' : '🎧 Audio'} · ${e.questions.length} question${e.questions.length !== 1 ? 's' : ''}
+        </div>
+      </div>
+      <button onclick="startListeningExercise('${e.id}')"
+        style="background:var(--blue);color:#fff;border:none;padding:.55rem 1.2rem;border-radius:8px;font-size:.85rem;font-weight:700;font-family:'Nunito',sans-serif;cursor:pointer;"
+        onmouseover="this.style.background='var(--sky)'"
+        onmouseout="this.style.background='var(--blue)'">
+        ▶ Start Exercise
+      </button>
+    </div>
+  `).join('')
+}
+
+async function startListeningExercise(id) {
+  let exercise = null
+  try {
+    // Reloads automatically if the cached media links are getting old
+    const list = await getListeningExercises(listeningCache.examType)
+    exercise = list.find(e => e.id === id)
+  } catch (err) {
+    console.error('Listening reload failed:', err)
+  }
+
+  if (!exercise) {
+    showToast('This exercise is no longer available. Please refresh the page.', 'error')
+    return
+  }
+
+  document.getElementById('listening-modal')?.remove()
+
+  const isVideo = exercise.media_type === 'video'
+  const src     = exercise.media_url ? escapeHtml(exercise.media_url) : ''
+
+  const player = !src
+    ? `<div style="padding:1rem;text-align:center;color:#991B1B;background:#FEE2E2;border-radius:10px;font-size:.88rem;">
+         The recording isn't available right now. Please try again later.
+       </div>`
+    : isVideo
+      ? `<video controls controlsList="nodownload" playsinline preload="metadata" oncontextmenu="return false"
+           src="${src}" style="width:100%;max-height:55vh;border-radius:12px;background:#000;"></video>`
+      : `<audio controls controlsList="nodownload" preload="metadata" oncontextmenu="return false"
+           src="${src}" style="width:100%;"></audio>`
+
+  const count = exercise.questions.length
+
+  const modal = document.createElement('div')
+  modal.id = 'listening-modal'
+  modal.style.cssText = `position:fixed;inset:0;z-index:9999;background:#f0f4f8;overflow-y:auto;font-family:'Nunito',sans-serif;`
+
+  modal.innerHTML = `
+    <div style="position:sticky;top:0;z-index:10;">
+      <div style="background:var(--navy);padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;">
+        <div style="display:flex;align-items:center;gap:1rem;min-width:0;">
+          <button onclick="closeListeningExercise()"
+            style="background:rgba(255,255,255,.15);border:none;color:#fff;padding:.45rem 1rem;border-radius:8px;font-size:.82rem;font-weight:700;font-family:'Nunito',sans-serif;cursor:pointer;flex-shrink:0;">
+            ← Back
+          </button>
+          <div style="min-width:0;">
+            <div style="color:rgba(255,255,255,.6);font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;">Listening Comprehension</div>
+            <div style="color:#fff;font-weight:700;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(exercise.title)}</div>
+          </div>
+        </div>
+        <div style="color:rgba(255,255,255,.6);font-size:.82rem;flex-shrink:0;">${count} question${count !== 1 ? 's' : ''}</div>
+      </div>
+      ${isVideo ? '' : `
+        <div style="background:#fff;padding:.8rem 1.5rem;border-bottom:1px solid var(--pale);box-shadow:0 2px 8px rgba(10,35,66,.06);">
+          ${player}
+        </div>`}
+    </div>
+
+    <div style="max-width:860px;margin:0 auto;padding:2rem 1.5rem;">
+      ${isVideo ? `<div style="margin-bottom:1.5rem;">${player}</div>` : ''}
+
+      <div style="background:var(--frost);border-left:4px solid var(--sky);padding:.9rem 1.2rem;border-radius:8px;margin-bottom:1.5rem;font-size:.88rem;color:var(--navy);">
+        🎧 Listen to the recording, then answer the questions. You can replay it as many times as you like.
+      </div>
+
+      ${exercise.questions.map((q, idx) => `
+        <div id="lsq-card-${q.id}" style="background:#fff;border-radius:14px;padding:1.5rem;margin-bottom:1rem;box-shadow:0 2px 8px rgba(10,35,66,.05);border:1px solid rgba(19,85,160,.06);">
+          <div style="font-weight:700;color:var(--navy);margin-bottom:.9rem;font-size:.95rem;line-height:1.5;">${idx + 1}. ${escapeHtml(q.question_text)}</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.6rem;">
+            ${(q.options || []).map((opt, i) => `
+              <button onclick="checkListeningAnswer('${q.id}', '${String.fromCharCode(97 + i)}', this)"
+                data-letter="${String.fromCharCode(97 + i)}"
+                style="background:#f8faff;color:var(--navy);border:2px solid rgba(19,85,160,.1);border-radius:12px;padding:.9rem 1rem;font-size:.88rem;font-weight:600;font-family:'Nunito',sans-serif;cursor:pointer;text-align:left;display:flex;align-items:center;gap:.7rem;transition:all .2s;">
+                <span style="min-width:28px;height:28px;border-radius:7px;background:var(--pale);color:var(--blue);font-weight:700;font-size:.8rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  ${String.fromCharCode(65 + i)}
+                </span>
+                ${escapeHtml(opt)}
+              </button>
+            `).join('')}
+          </div>
+          <div id="lsq-feedback-${q.id}" style="display:none;margin-top:.9rem;padding:.7rem 1rem;border-radius:8px;font-size:.85rem;"></div>
+        </div>
+      `).join('')}
+    </div>
+  `
+
+  document.body.appendChild(modal)
+  document.body.style.overflow = 'hidden'
+}
+
+function closeListeningExercise() {
+  const modal = document.getElementById('listening-modal')
+  if (modal) {
+    modal.querySelectorAll('audio, video').forEach(m => m.pause())   // stop playback right away
+    modal.remove()
+  }
+  document.body.style.overflow = ''
+}
+
+async function checkListeningAnswer(questionId, letter, btn) {
+  const card = document.getElementById(`lsq-card-${questionId}`)
+  if (!card || card.dataset.answered) return          // one answer per question
+  card.dataset.answered = '1'
+
+  const buttons = card.querySelectorAll('button[data-letter]')
+  buttons.forEach(b => { b.style.cursor = 'not-allowed' })
+
+  try {
+    const res = await fetch(`${API}/listening/check-answer`, {
+      method:  'POST',
+      headers: { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ question_id: questionId, answer: letter })
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error || 'Check failed')
+
+    btn.style.background  = data.correct ? 'rgba(16,185,129,.15)' : 'rgba(239,68,68,.1)'
+    btn.style.borderColor = data.correct ? 'rgba(16,185,129,.4)'  : 'rgba(239,68,68,.4)'
+    btn.style.color       = data.correct ? '#059669' : '#ef4444'
+
+    if (!data.correct) {
+      buttons.forEach(b => {
+        if (b.dataset.letter === data.correct_answer) {
+          b.style.background  = 'rgba(16,185,129,.15)'
+          b.style.borderColor = 'rgba(16,185,129,.4)'
+          b.style.color       = '#059669'
+        }
+      })
+    }
+
+    const feedback = document.getElementById(`lsq-feedback-${questionId}`)
+    feedback.style.display    = 'block'
+    feedback.style.background = data.correct ? 'rgba(16,185,129,.08)' : 'rgba(239,68,68,.06)'
+    feedback.style.border     = `1px solid ${data.correct ? 'rgba(16,185,129,.2)' : 'rgba(239,68,68,.2)'}`
+    feedback.innerHTML = `
+      <strong style="color:${data.correct ? '#059669' : '#ef4444'};">${data.correct ? '✅ Correct!' : '❌ Incorrect'}</strong>
+      ${data.explanation ? `<div style="color:var(--muted);margin-top:.3rem;">💡 ${escapeHtml(data.explanation)}</div>` : ''}
+    `
+  } catch (err) {
+    console.error('Listening check error:', err)
+    delete card.dataset.answered                       // let them try again
+    buttons.forEach(b => { b.style.cursor = 'pointer' })
+    showToast('Could not check your answer. Please try again.', 'error')
+  }
 }
 
 function switchExamQPart(part) {

@@ -1,4 +1,5 @@
 import supabase from "../lib/supabase.js";
+import supabaseAuth from '../lib/supabaseAuth.js'
 
 // ── REGISTER ──────────────────────────────────────────
 export const register = async (req, res) => {
@@ -37,7 +38,7 @@ export const register = async (req, res) => {
     return res.status(500).json({ error: 'Failed to create student profile' })
   }
 
-  const { data: sessionData, error: sessionError } = await supabase.auth.signInWithPassword({
+  const { data: sessionData, error: sessionError } = await supabaseAuth.auth.signInWithPassword({
     email,
     password
   })
@@ -69,7 +70,7 @@ export const login = async (req, res) => {
     return res.status(400).json({ error: 'Email and password are required' })
   }
 
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+  const { data, error } = await supabaseAuth.auth.signInWithPassword({ email, password })
 
   if (error) {
     return res.status(401).json({ error: 'Invalid email or password' })

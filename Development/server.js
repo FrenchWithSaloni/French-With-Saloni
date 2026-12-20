@@ -16,6 +16,7 @@ import quizRoutes from './routes/quiz.js'
 import examQuestionRoutes from './routes/examQuestions.js'
 import readingRoutes from './routes/reading.js'
 import trialRoutes from './routes/trials.js'
+import listeningRoutes from './routes/listening.js'
 
 
 const __filename = fileURLToPath(import.meta.url)
@@ -69,6 +70,7 @@ app.use('/quiz', quizRoutes)
 app.use('/exam-questions', examQuestionRoutes)
 app.use('/reading', readingRoutes)
 app.use('/trials', trialRoutes)
+app.use('/listening', listeningRoutes)
 
 // ── Health check
 app.get('/health', (_, res) => res.json({ status: 'ok' }))

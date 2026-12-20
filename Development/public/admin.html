@@ -1144,8 +1144,7 @@
   </div>
 </div>
 
-  
-</div>
+
 <!-- QUIZZES -->
 <div class="page" id="page-quizzes">
   <div class="page-title">Quizzes</div>
@@ -1396,12 +1395,71 @@
         <option value="">All Sections</option>
         <option value="writing">✍️ Writing</option>
         <option value="speaking">🎙️ Speaking</option>
+        <option value="listening">🎧 Listening</option>
       </select>
       <div class="table-count" id="examq-count"></div>
     </div>
 
     <div id="examq-list-container"></div>
   </div>
+
+  <style>
+  .l-label{font-size:.75rem;font-weight:700;color:var(--muted);display:block;margin-bottom:.4rem;}
+  .l-input{width:100%;padding:.6rem;border:1.5px solid rgba(19,85,160,.15);border-radius:6px;font-family:'Nunito',sans-serif;font-size:.85rem;background:#fff;}
+  .l-btn{background:var(--blue);color:#fff;border:none;padding:.7rem 2rem;border-radius:8px;font-size:.88rem;font-weight:700;font-family:'Nunito',sans-serif;cursor:pointer;}
+  .l-btn:disabled{opacity:.6;cursor:not-allowed;}
+  .l-error{display:none;background:#FEE2E2;color:#991B1B;padding:.6rem .9rem;border-radius:6px;font-size:.82rem;margin-top:1rem;}
+</style>
+
+<!-- Listening questions screen -->
+<div id="listen-questions-panel" style="display:none;">
+  <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;">
+    <button onclick="closeListeningQuestions()"
+      style="background:var(--pale);color:var(--blue);border:none;padding:.5rem 1rem;border-radius:8px;font-size:.82rem;font-weight:700;font-family:'Nunito',sans-serif;cursor:pointer;">
+      ← Back
+    </button>
+    <div id="listen-questions-title" style="font-family:'Libre Baskerville',serif;font-size:1.1rem;color:var(--navy);"></div>
+  </div>
+
+  <div class="table-card" style="padding:1.5rem;max-width:700px;margin-bottom:1.5rem;">
+    <div class="table-title" style="margin-bottom:1rem;">Add Question</div>
+    <div style="display:grid;gap:1rem;">
+      <div>
+        <label class="l-label">QUESTION TEXT</label>
+        <textarea id="lq-text" class="l-input" style="min-height:70px;resize:vertical;" placeholder="Enter question..."></textarea>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.8rem;">
+        <div><label class="l-label">OPTION A</label><input id="lq-opt-a" class="l-input" placeholder="Option A"/></div>
+        <div><label class="l-label">OPTION B</label><input id="lq-opt-b" class="l-input" placeholder="Option B"/></div>
+        <div><label class="l-label">OPTION C</label><input id="lq-opt-c" class="l-input" placeholder="Option C (optional)"/></div>
+        <div><label class="l-label">OPTION D</label><input id="lq-opt-d" class="l-input" placeholder="Option D (optional)"/></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.8rem;">
+        <div>
+          <label class="l-label">CORRECT ANSWER</label>
+          <select id="lq-correct" class="l-input">
+            <option value="a">A</option>
+            <option value="b">B</option>
+            <option value="c">C</option>
+            <option value="d">D</option>
+          </select>
+        </div>
+        <div>
+          <label class="l-label">ORDER</label>
+          <input id="lq-order" class="l-input" type="number" min="1" value="1"/>
+        </div>
+      </div>
+      <div>
+        <label class="l-label">EXPLANATION (optional)</label>
+        <textarea id="lq-explanation" class="l-input" style="min-height:60px;resize:vertical;" placeholder="Why is this the correct answer?"></textarea>
+      </div>
+    </div>
+    <div id="lq-error" class="l-error"></div>
+    <button class="l-btn" id="lq-btn" style="margin-top:1rem;" onclick="addListeningQuestion()">+ Add Question</button>
+  </div>
+
+  <div id="listen-questions-list"></div>
+</div>
 
   <!-- ADD QUESTION TAB -->
   <div id="examq-panel-add" style="display:none;">
@@ -1422,11 +1480,13 @@
             style="width:100%;padding:.6rem;border:1.5px solid rgba(19,85,160,.15);border-radius:6px;font-family:'Nunito',sans-serif;font-size:.85rem;">
             <option value="writing">✍️ Writing</option>
             <option value="speaking">🎙️ Speaking</option>
+            <option value="listening">🎧 Listening</option>
           </select>
         </div>
         <div>
           <label style="font-size:.75rem;font-weight:700;color:var(--muted);display:block;margin-bottom:.4rem;">SUB-SECTION</label>
-          <select id="examq-subsection" ...>
+          <select id="examq-subsection"
+  style="width:100%;padding:.6rem;border:1.5px solid rgba(19,85,160,.15);border-radius:6px;font-family:'Nunito',sans-serif;font-size:.85rem;">
   <option value="Part-1">Part 1</option>
   <option value="Part-2">Part 2</option>
 </select>
@@ -1455,6 +1515,33 @@
             style="width:100%;padding:.6rem;border:1.5px solid rgba(19,85,160,.15);border-radius:6px;font-family:'Nunito',sans-serif;font-size:.85rem;resize:vertical;min-height:120px;"></textarea>
         </div>
       </div>
+
+      <!-- Listening fields (shown when Section = Listening) -->
+<div id="listen-create-form" style="display:none;">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
+    <div style="grid-column:1/-1;">
+      <label class="l-label">TITLE</label>
+      <input id="listen-title" class="l-input" placeholder="e.g. Dialogue 1 — Au restaurant"/>
+    </div>
+    <div>
+      <label class="l-label">ORDER NUMBER</label>
+      <input id="listen-order" class="l-input" type="number" min="1" value="1"/>
+    </div>
+    <div style="grid-column:1/-1;">
+      <label class="l-label">AUDIO OR VIDEO FILE</label>
+      <input id="listen-file" class="l-input" type="file" accept=".mp3,.m4a,.wav,.ogg,.mp4,.webm"/>
+      <div style="font-size:.75rem;color:var(--muted);margin-top:.4rem;">
+        mp3, m4a, wav, ogg, mp4 or webm, up to 50 MB. Convert iPhone .mov videos to .mp4 first.
+      </div>
+    </div>
+  </div>
+  <div id="listen-progress-wrap" style="display:none;height:8px;background:var(--pale);border-radius:20px;overflow:hidden;">
+    <div id="listen-progress" style="height:100%;width:0;background:var(--blue);transition:width .2s;"></div>
+  </div>
+  <div id="listen-progress-label" style="display:none;font-size:.8rem;color:var(--muted);margin:.4rem 0 .8rem;"></div>
+  <div id="listen-create-error" class="l-error" style="margin-bottom:1rem;"></div>
+  <button class="l-btn" id="listen-create-btn" onclick="createListeningExercise()">Upload &amp; Create Exercise</button>
+</div>
 
       <div id="examq-error" style="display:none;background:#FEE2E2;color:#991B1B;padding:.6rem .9rem;border-radius:6px;font-size:.82rem;margin-bottom:1rem;"></div>
       <div id="examq-success" style="display:none;background:#D1FAE5;color:#065F46;padding:.6rem .9rem;border-radius:6px;font-size:.82rem;margin-bottom:1rem;"></div>
@@ -1714,6 +1801,7 @@ let allGroupedEnrollments = []
 
 // ── ADMIN TIMEZONE ───────────────────────────────────
 const ADMIN_TZ = 'America/Vancouver'
+const esc = escTrial
 
 // Overrides the shared formatDate from utils.js for the admin panel only.
 // Students and visitors keep seeing their own local time.
@@ -2398,12 +2486,11 @@ function filterEnrollments(query) {
             .map(
               (c) => `
   <tr>
-    <td><strong>${c.full_name}</strong></td>
-    <td>${c.email}</td>
-    <td>${c.phone || "—"}</td>
-    <td>${formatCourse(c.course)}</td>
-    <td class="review-text-cell" title="${c.message}">${c.message}</td>
-    <td>${formatDate(c.created_at)}</td>
+   <td><strong>${esc(c.full_name)}</strong></td>
+<td>${esc(c.email)}</td>
+<td>${esc(c.phone) || "—"}</td>
+<td>${formatCourse(c.course)}</td>
+<td class="review-text-cell" title="${esc(c.message)}">${esc(c.message)}</td>
   </tr>
 `,
             )
@@ -3277,48 +3364,18 @@ function switchQuizTab(tab) {
 
 async function loadQuizzes() {
   const tbody = document.getElementById('quizzes-body')
-  tbody.innerHTML = `<tr class="empty-row"><td colspan="6">Loading...</td></tr>`
+  tbody.innerHTML = `<tr class="empty-row"><td colspan="7">Loading...</td></tr>`
 
   try {
     const res  = await fetch(`${API}/quiz/admin`, { headers: authHeaders() })
     const data = await res.json()
     allQuizzesForFilter = data.quizzes || []
-const filterEl = document.getElementById('quiz-course-filter')
-if (filterEl) filterEl.value = ''
-renderQuizzesTable(allQuizzesForFilter)
-    if (quizzes.length === 0) {
-      tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No quizzes yet — create one!</td></tr>`
-      return
-    }
 
-    tbody.innerHTML = quizzes.map(q => `
-      <tr>
-        <td>${formatCourse(q.course)}</td>
-        <td><span class="badge badge-active">${q.level || 'General'}</span></td>
-        <td><strong>${q.title}</strong></td>
-        <td style="text-align:center;">${q.attempts_allowed}</td>
-        <td>
-          <span class="badge ${q.is_active ? 'badge-active' : 'badge-inactive'}">
-            ${q.is_active ? 'Active' : 'Inactive'}
-          </span>
-        </td>
-        <td>
-          <div class="btn-actions">
-            <button class="btn-sm btn-approve" onclick="openQuizQuestions('${q.id}', '${q.title.replace(/'/g, "\\'")}')">
-              📝 Questions
-            </button>
-            <button class="btn-sm" onclick="toggleQuizStatus('${q.id}', ${q.is_active})"
-              style="background:rgba(240,192,64,.15);color:#b45309;border:none;padding:.3rem .8rem;border-radius:6px;font-size:.78rem;font-weight:700;cursor:pointer;">
-              ${q.is_active ? 'Deactivate' : 'Activate'}
-            </button>
-            <button class="btn-sm btn-reject" onclick="deleteQuiz('${q.id}')">Delete</button>
-          </div>
-        </td>
-      </tr>
-    `).join('')
-
-  } catch(err) {
-    tbody.innerHTML = `<tr class="empty-row"><td colspan="6">Failed to load quizzes</td></tr>`
+    const filterEl = document.getElementById('quiz-course-filter')
+    if (filterEl) filterEl.value = ''
+    renderQuizzesTable(allQuizzesForFilter)
+  } catch (err) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="7">Failed to load quizzes</td></tr>`
   }
 }
 let allQuizzesForFilter = []
@@ -4071,6 +4128,7 @@ function updateSubSections() {
   subSelect.innerHTML = Array.from({ length: count }, (_, i) =>
     `<option value="Part-${i + 1}">Part ${i + 1}</option>`
   ).join('')
+  syncListeningForm()
 }
 
 async function loadExamQuestions() {
@@ -4078,6 +4136,7 @@ async function loadExamQuestions() {
   const countEl   = document.getElementById('examq-count')
   const examType  = document.getElementById('examq-filter-type').value
   const section   = document.getElementById('examq-filter-section').value
+  if (section === 'listening') return loadListeningExercises(examType)
 
 
   container.innerHTML = '<div style="color:var(--muted);padding:1rem;">Loading...</div>'
@@ -4734,6 +4793,308 @@ document.addEventListener('DOMContentLoaded', () => {
         if (page === 'trials') switchTrialTab('slots')
       }
 
+
+
+      // ── LISTENING (inside Exam Questions) ────────────────
+const lEl = (id) => document.getElementById(id)
+const escListening = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]))
+
+const LISTENING_MAX_MB = 300          // keep in step with the bucket's file size limit
+let currentListeningId = null
+let listeningExercises = {}          // id -> exercise
+
+// Section = Listening swaps the writing/speaking fields for the listening ones
+function syncListeningForm() {
+  const section = lEl('examq-section')
+  if (!section) return
+  const isListening = section.value === 'listening'
+
+  lEl('listen-create-form').style.display = isListening ? 'block' : 'none'
+  ;['examq-subsection', 'examq-year', 'examq-image', 'examq-question', 'examq-answer'].forEach(id => {
+    const field = lEl(id)?.closest('div')
+    if (field) field.style.display = isListening ? 'none' : ''
+  })
+  const btn = lEl('examq-btn')
+  if (btn) btn.style.display = isListening ? 'none' : ''
+}
+
+// Lists exercises in the same area as the writing/speaking list
+async function loadListeningExercises(examType = '') {
+  const container = lEl('examq-list-container')
+  const countEl   = lEl('examq-count')
+  container.innerHTML = '<div style="color:var(--muted);padding:1rem;">Loading...</div>'
+
+  try {
+    const res  = await fetch(`${API}/listening/admin${examType ? `?exam_type=${examType}` : ''}`, { headers: authHeaders() })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error || 'Failed to load')
+
+    const exercises = data.exercises || []
+    listeningExercises = {}
+    exercises.forEach(e => { listeningExercises[e.id] = e })
+    countEl.textContent = `${exercises.length} exercise${exercises.length !== 1 ? 's' : ''}`
+
+    if (exercises.length === 0) {
+      container.innerHTML = `
+        <div style="text-align:center;padding:3rem;color:var(--muted);">
+          <div style="font-size:2rem;margin-bottom:.5rem;">🎧</div>
+          <div>No listening exercises yet — add one from the Add Question tab.</div>
+        </div>`
+      return
+    }
+
+    const badge = 'font-size:.72rem;font-weight:700;padding:.2rem .6rem;border-radius:20px;'
+    container.innerHTML = exercises.map(e => `
+      <div style="background:#fff;border:1.5px solid rgba(19,85,160,.08);border-radius:12px;padding:1.2rem;margin-bottom:.8rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+          <div>
+            <div style="display:flex;gap:.5rem;margin-bottom:.4rem;flex-wrap:wrap;">
+              <span style="${badge}background:var(--pale);color:var(--blue);">${escListening(e.exam_type)}</span>
+              <span style="${badge}background:rgba(99,102,241,.1);color:#4f46e5;">${e.media_type === 'video' ? '🎬 Video' : '🎧 Audio'}</span>
+              <span style="${badge}background:rgba(19,85,160,.06);color:var(--muted);">${(e.listening_questions || []).length} questions</span>
+            </div>
+            <div style="font-weight:700;color:var(--navy);">${escListening(e.title)}</div>
+          </div>
+          <div style="display:flex;gap:.5rem;">
+            <button onclick="openListeningQuestions('${e.id}')"
+              style="background:rgba(19,85,160,.1);color:var(--blue);border:none;padding:.4rem .9rem;border-radius:6px;font-size:.78rem;font-weight:700;cursor:pointer;">
+              ❓ Questions
+            </button>
+            <button onclick="deleteListeningExercise('${e.id}')"
+              style="background:#FEE2E2;color:#991B1B;border:none;padding:.4rem .9rem;border-radius:6px;font-size:.78rem;font-weight:700;cursor:pointer;">
+              Delete
+            </button>
+          </div>
+        </div>
+      </div>
+    `).join('')
+  } catch (err) {
+    container.innerHTML = `<div style="color:var(--muted);padding:1rem;">Failed to load: ${escListening(err.message)}</div>`
+  }
+}
+
+// Sends the file straight to Supabase Storage, with progress
+function putListeningFile(signedUrl, file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const form = new FormData()
+    form.append('cacheControl', '3600')
+    form.append('', file)              // the same format Supabase's own SDK sends
+
+    const xhr = new XMLHttpRequest()
+    xhr.open('PUT', signedUrl)
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100))
+    }
+    xhr.onload  = () => (xhr.status >= 200 && xhr.status < 300)
+      ? resolve()
+      : reject(new Error(`Upload failed (${xhr.status}): ${xhr.responseText}`))
+    xhr.onerror = () => reject(new Error('Network error during upload'))
+    xhr.send(form)
+  })
+}
+
+async function createListeningExercise() {
+  const exam_type = lEl('examq-type').value          // shared with the Add form
+  const title     = lEl('listen-title').value.trim()
+  const order_num = lEl('listen-order').value
+  const file      = lEl('listen-file').files[0]
+  const errEl     = lEl('listen-create-error')
+  const fail      = (msg) => { errEl.textContent = msg; errEl.style.display = 'block' }
+  errEl.style.display = 'none'
+
+  if (!title) return fail('Please enter a title.')
+  if (!file)  return fail('Please choose an audio or video file.')
+  if (file.size > LISTENING_MAX_MB * 1024 * 1024) {
+    return fail(`That file is ${(file.size / 1048576).toFixed(1)} MB. The limit is ${LISTENING_MAX_MB} MB.`)
+  }
+
+  const btn   = lEl('listen-create-btn')
+  const wrap  = lEl('listen-progress-wrap')
+  const bar   = lEl('listen-progress')
+  const label = lEl('listen-progress-label')
+
+  btn.disabled = true
+  btn.textContent = 'Uploading...'
+  wrap.style.display  = 'block'
+  label.style.display = 'block'
+  bar.style.width     = '0%'
+  label.textContent   = 'Starting upload...'
+
+  try {
+    // 1. One-time upload URL from our server
+    const urlRes  = await fetch(`${API}/listening/admin/upload-url`, {
+      method:  'POST',
+      headers: authHeaders(),
+      body:    JSON.stringify({ filename: file.name, exam_type })
+    })
+    const urlData = await urlRes.json()
+    if (!urlRes.ok) throw new Error(urlData.error || 'Could not start the upload')
+
+    // 2. File goes straight to storage
+    await putListeningFile(urlData.signedUrl, file, (pct) => {
+      bar.style.width   = pct + '%'
+      label.textContent = `Uploading... ${pct}%`
+    })
+
+    // 3. Save the exercise record
+    label.textContent = 'Saving...'
+    const res  = await fetch(`${API}/listening/admin`, {
+      method:  'POST',
+      headers: authHeaders(),
+      body:    JSON.stringify({
+        exam_type, title, order_num,
+        media_path: urlData.path,
+        media_type: urlData.media_type
+      })
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error || 'The file uploaded but the exercise could not be saved')
+
+    listeningExercises[data.exercise.id] = data.exercise
+    lEl('listen-title').value = ''
+    lEl('listen-file').value  = ''
+    showToast('Exercise created! Now add the questions.', 'success')
+    openListeningQuestions(data.exercise.id)
+  } catch (err) {
+    fail(err.message)
+  } finally {
+    btn.disabled = false
+    btn.textContent = 'Upload & Create Exercise'
+    wrap.style.display  = 'none'
+    label.style.display = 'none'
+  }
+}
+
+async function deleteListeningExercise(id) {
+  if (!confirm('Delete this exercise, its questions and its audio/video file?')) return
+
+  const res = await fetch(`${API}/listening/admin/${id}`, { method: 'DELETE', headers: authHeaders() })
+  if (res.ok) { showToast('Exercise deleted', 'success'); loadExamQuestions() }
+  else showToast('Failed to delete', 'error')
+}
+
+function openListeningQuestions(id) {
+  const ex = listeningExercises[id]
+  if (!ex) return
+  currentListeningId = id
+  lEl('listen-questions-title').textContent = `${ex.title} (${ex.exam_type})`
+
+  lEl('examq-panel-list').style.display = 'none'
+  lEl('examq-panel-add').style.display  = 'none'
+  lEl('examq-tab-list').parentElement.style.display = 'none'     // hide the tab bar
+  lEl('listen-questions-panel').style.display = 'block'
+  loadListeningQuestions(id)
+}
+
+function closeListeningQuestions() {
+  currentListeningId = null
+  lEl('listen-questions-panel').style.display = 'none'
+  lEl('examq-tab-list').parentElement.style.display = 'flex'     // 'flex' restores the original layout
+  lEl('examq-filter-section').value = 'listening'
+  switchExamQTab('list')
+  loadExamQuestions()
+}
+
+async function loadListeningQuestions(exerciseId) {
+  const container = lEl('listen-questions-list')
+  container.innerHTML = '<div style="color:var(--muted);padding:1rem;">Loading...</div>'
+
+  try {
+    const res  = await fetch(`${API}/listening/admin/${exerciseId}/questions`, { headers: authHeaders() })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error || 'Failed to load')
+
+    const questions = data.questions || []
+    lEl('lq-order').value = questions.length + 1
+
+    if (questions.length === 0) {
+      container.innerHTML = `<div style="color:var(--muted);padding:1rem;text-align:center;">No questions yet — add one above.</div>`
+      return
+    }
+
+    container.innerHTML = questions.map((q, idx) => `
+      <div style="background:#fff;border:1.5px solid rgba(19,85,160,.08);border-radius:10px;padding:1.2rem;margin-bottom:.8rem;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;">
+          <div style="flex:1;">
+            <div style="font-size:.72rem;font-weight:700;color:var(--sky);margin-bottom:.3rem;">Q${idx + 1}</div>
+            <div style="font-weight:700;color:var(--navy);margin-bottom:.5rem;">${escListening(q.question_text)}</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.3rem;margin-bottom:.4rem;">
+              ${(q.options || []).map((opt, i) => {
+                const isCorrect = q.correct_answer === String.fromCharCode(97 + i)
+                return `
+                  <div style="font-size:.82rem;padding:.3rem .6rem;border-radius:6px;background:${isCorrect ? 'rgba(16,185,129,.1)' : 'var(--pale)'};color:${isCorrect ? 'var(--green)' : 'var(--navy)'};">
+                    ${String.fromCharCode(65 + i)}. ${escListening(opt)} ${isCorrect ? '✓' : ''}
+                  </div>`
+              }).join('')}
+            </div>
+            ${q.explanation ? `<div style="font-size:.78rem;color:var(--muted);padding:.4rem .7rem;background:rgba(19,85,160,.05);border-radius:6px;border-left:3px solid var(--sky);">💡 ${escListening(q.explanation)}</div>` : ''}
+          </div>
+          <button onclick="deleteListeningQuestion('${q.id}')"
+            style="background:#FEE2E2;color:#991B1B;border:none;padding:.3rem .7rem;border-radius:6px;font-size:.78rem;font-weight:700;cursor:pointer;flex-shrink:0;">
+            Delete
+          </button>
+        </div>
+      </div>
+    `).join('')
+  } catch (err) {
+    container.innerHTML = `<div style="color:var(--muted);padding:1rem;">Failed to load: ${escListening(err.message)}</div>`
+  }
+}
+
+async function addListeningQuestion() {
+  const question_text  = lEl('lq-text').value.trim()
+  const raw            = ['a', 'b', 'c', 'd'].map(l => lEl(`lq-opt-${l}`).value.trim())
+  const correct_answer = lEl('lq-correct').value
+  const explanation    = lEl('lq-explanation').value.trim()
+  const order_num      = lEl('lq-order').value
+  const errEl          = lEl('lq-error')
+  const fail           = (msg) => { errEl.textContent = msg; errEl.style.display = 'block' }
+  errEl.style.display = 'none'
+
+  // Options must run A, B, C, D with no gaps, so the correct letter always matches
+  const last    = raw.map(Boolean).lastIndexOf(true)
+  const options = raw.slice(0, last + 1)
+
+  if (!question_text)        return fail('Please enter the question.')
+  if (options.length < 2)    return fail('Please enter at least options A and B.')
+  if (options.some(o => !o)) return fail('Fill the options in order (A, B, C, D) without skipping one.')
+  if (correct_answer.charCodeAt(0) - 97 >= options.length) {
+    return fail('The correct answer must be one of the options you filled in.')
+  }
+
+  const btn = lEl('lq-btn')
+  btn.disabled = true
+  btn.textContent = 'Adding...'
+
+  try {
+    const res  = await fetch(`${API}/listening/admin/${currentListeningId}/questions`, {
+      method:  'POST',
+      headers: authHeaders(),
+      body:    JSON.stringify({ question_text, options, correct_answer, explanation: explanation || null, order_num })
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error || 'Failed to add question')
+
+    ;['lq-text', 'lq-opt-a', 'lq-opt-b', 'lq-opt-c', 'lq-opt-d', 'lq-explanation'].forEach(id => { lEl(id).value = '' })
+    showToast('Question added!', 'success')
+    loadListeningQuestions(currentListeningId)
+  } catch (err) {
+    fail(err.message)
+  } finally {
+    btn.disabled = false
+    btn.textContent = '+ Add Question'
+  }
+}
+
+async function deleteListeningQuestion(id) {
+  if (!confirm('Delete this question?')) return
+
+  const res = await fetch(`${API}/listening/admin/questions/${id}`, { method: 'DELETE', headers: authHeaders() })
+  if (res.ok) { showToast('Question deleted', 'success'); loadListeningQuestions(currentListeningId) }
+  else showToast('Failed to delete', 'error')
+}
 
 
       // ── INIT ───────────────────────────────────────────
