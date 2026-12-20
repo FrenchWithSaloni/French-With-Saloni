@@ -38,7 +38,6 @@
     "resend": "^6.9.4",
     "signal-exit": "^4.1.0",
     "stripe": "^21.0.1",
-    "tar": "^7.5.11",
     "twilio": "^5.13.1",
     "web-streams-polyfill": "^3.3.3",
     "write-file-atomic": "^7.0.1",
