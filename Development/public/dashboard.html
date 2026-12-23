@@ -2748,10 +2748,6 @@ async function loadExamQuestionsForStudent() {
 }
 
 async function switchExamQSection(section) {
-  const enrollment = allEnrollments[activeEnrollmentIdx]
-const course     = enrollment?.course || ''
-if (!['tef', 'tcf'].includes(course)) return   // never fetch exam content for other courses
-const examType = course === 'tcf' ? 'TCF' : 'TEF'
   currentExamQSection = section
   currentExamQPart    = 'Part-1'
 
@@ -2763,37 +2759,53 @@ const examType = course === 'tcf' ? 'TCF' : 'TEF'
     }
   })
 
+  const enrollment = allEnrollments[activeEnrollmentIdx]
+  const examType   = examTrack(enrollment?.course)
+  if (!examType) return          // this course has no exam practice
 
-  // Reading exercises have their own layout, so there are no Part tabs
+  const content  = document.getElementById('examq-student-content')
+  const partTabs = document.getElementById('examq-part-tabs')
+
   if (section === 'reading') {
-    document.getElementById('examq-part-tabs').innerHTML = ''
+    partTabs.innerHTML = ''
     await renderReadingInExamQ(examType)
     return
   }
 
   if (section === 'listening') {
-  document.getElementById('examq-part-tabs').innerHTML = ''
-  await renderListeningInExamQ(examType)
-  return
-}
-
-  // Fetch if not cached
-  if (!cachedExamQuestions[section]) {
-    //alert(`Fetching: ${API}/exam-questions/${examType}?section=${section}`)
-    const res  = await fetch(`${API}/exam-questions/${examType}?section=${section}`, {
-      headers: { Authorization: `Bearer ${getToken()}` }
-    })
-    const data = await res.json()
-    cachedExamQuestions[section] = data.questions || []
+    partTabs.innerHTML = ''
+    await renderListeningInExamQ(examType)
+    return
   }
 
+  // Writing / Speaking
+  if (!cachedExamQuestions[section]) {
+    try {
+      const res = await fetch(`${API}/exam-questions/${examType}?section=${section}`, {
+        headers: { Authorization: `Bearer ${getToken()}` }
+      })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json()
+      cachedExamQuestions[section] = data.questions || []
+    } catch (err) {
+      console.error('Exam questions load error:', err)
+      if (currentExamQSection !== section) return
+      partTabs.innerHTML = ''
+      content.innerHTML = `
+        <div class="no-lectures">
+          <div class="no-lectures-icon">📝</div>
+          <div class="no-lectures-title">Couldn't load questions</div>
+          <div class="no-lectures-sub">Please refresh the page and try again.</div>
+        </div>`
+      return
+    }
+  }
+
+  if (currentExamQSection !== section) return   // the student clicked another tab while this loaded
+
   const questions = cachedExamQuestions[section]
+  const parts     = [...new Set(questions.map(q => q.sub_section))].sort()
 
-  // Get unique parts
-  const parts = [...new Set(questions.map(q => q.sub_section))].sort()
-
-  // Render part tabs
-  const partTabs = document.getElementById('examq-part-tabs')
   partTabs.innerHTML = parts.map(p => `
     <button onclick="switchExamQPart('${p}')" id="examq-part-${p.replace('-','')}"
       style="padding:.45rem 1rem;border-radius:20px;font-size:.8rem;font-weight:700;font-family:'Nunito',sans-serif;cursor:pointer;border:none;background:${p === 'Part-1' ? 'var(--navy)' : 'var(--pale)'};color:${p === 'Part-1' ? '#fff' : 'var(--blue)'};transition:all .25s;">
@@ -2801,11 +2813,10 @@ const examType = course === 'tcf' ? 'TCF' : 'TEF'
     </button>
   `).join('')
 
-  // Show first part
   if (parts.length > 0) {
     switchExamQPart(parts[0])
   } else {
-    document.getElementById('examq-student-content').innerHTML = `
+    content.innerHTML = `
       <div class="no-lectures">
         <div class="no-lectures-icon">📝</div>
         <div class="no-lectures-title">No ${section} questions yet</div>
